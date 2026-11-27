@@ -1,0 +1,25 @@
+:root {
+	color-scheme: dark;
+	font-family: 'Manrope', 'Segoe UI', sans-serif;
+	font-synthesis: none;
+	text-rendering: optimizeLegibility;
+	--color-ink: #f0f2ec;
+	--color-muted: #92978d;
+	--color-subtle: #656b61;
+	--color-canvas: #0b0d0b;
+	--color-surface: #111411;
+	--color-surface-raised: #171b17;
+	--color-border: rgb(255 255 255 / 8%);
+	--color-accent: #c3d77a;
+	--color-accent-soft: rgb(195 215 122 / 12%);
+	--radius-sm: 8px;
+	--radius-md: 12px;
+	--radius-lg: 18px;
+}
+
+* { box-sizing: border-box; }
+html, body { min-width: 320px; min-height: 100%; margin: 0; }
+body { background: var(--color-canvas); color: var(--color-ink); font-size: 14px; line-height: 1.5; }
+button, a { font: inherit; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+::selection { background: var(--color-accent); color: #14170e; }

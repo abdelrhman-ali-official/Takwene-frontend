@@ -1,0 +1,12 @@
+<header class="topbar">
+  <div class="heading-group">
+    <button class="menu-toggle" type="button" [attr.aria-label]="menuOpen ? 'Close navigation' : 'Open navigation'" [attr.aria-expanded]="menuOpen" (click)="menuToggle.emit()">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" /></svg>
+    </button>
+    <div class="section-heading"><div class="breadcrumb"><span>{{ title === 'Dashboard' ? 'WORKSPACE' : 'CATALOG' }}</span><span class="breadcrumb-divider">/</span><span>{{ title | uppercase }}</span></div><h1>{{ title }}</h1></div>
+    <a class="mobile-brand" routerLink="/" aria-label="Takwene home">
+      <img src="assets/takwene_logo_transparent_4x.png" alt="Takwene" />
+    </a>
+  </div>
+  <div class="topbar-actions"><span class="workspace-status"><span aria-hidden="true"></span>Workspace</span><div class="header-avatar" aria-label="Workspace member profile placeholder">T</div></div>
+</header>

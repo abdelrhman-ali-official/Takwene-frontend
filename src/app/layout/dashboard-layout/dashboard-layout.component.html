@@ -1,0 +1,8 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="dashboard-shell">
+  <app-sidebar [isOpen]="menuOpen()" (closeMenu)="closeMenu()"></app-sidebar>
+  <div class="workspace">
+    <app-header [title]="sectionTitle" [menuOpen]="menuOpen()" (menuToggle)="toggleMenu()"></app-header>
+    <main id="main-content" class="main-content"><router-outlet></router-outlet></main>
+  </div>
+</div>
