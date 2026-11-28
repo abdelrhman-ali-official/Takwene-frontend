@@ -11,6 +11,14 @@ export interface UpdateTrackRequest {
 	artistId: number;
 }
 
+export interface CreateTrackRequest {
+	title: string;
+	isrc: string;
+	genre: string;
+	releaseDate: string;
+	artistId: number;
+}
+
 export interface Track {
 	id: number;
 	title: string;

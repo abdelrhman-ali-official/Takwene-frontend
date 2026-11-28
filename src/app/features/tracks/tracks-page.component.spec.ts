@@ -15,9 +15,10 @@ describe('TracksPageComponent', () => {
 	let artistsService: jasmine.SpyObj<ArtistsService>;
 
 	beforeEach(async () => {
-		tracksService = jasmine.createSpyObj<TracksService>('TracksService', ['getTracks']);
+		tracksService = jasmine.createSpyObj<TracksService>('TracksService', ['getTracks', 'createTrack']);
 		artistsService = jasmine.createSpyObj<ArtistsService>('ArtistsService', ['getArtists']);
 		tracksService.getTracks.and.callFake((query) => of(page([sampleTrack()], query.pageIndex, query.pageSize, 11)));
+		tracksService.createTrack.and.returnValue(of(void 0));
 		artistsService.getArtists.and.returnValue(of(sampleArtists()));
 
 		await TestBed.configureTestingModule({
@@ -136,6 +137,99 @@ describe('TracksPageComponent', () => {
 		expect(fixture.componentInstance.artistsError()).toBe('Artist filters could not be loaded.');
 		expect(fixture.componentInstance.tracks().length).toBe(1);
 		expect(fixture.nativeElement.textContent).toContain('Artist filters could not be loaded.');
+	});
+
+	it('opens Add Track dialog and posts the required catalog fields', () => {
+		const component = fixture.componentInstance;
+		component.openAddDialog();
+		fixture.detectChanges();
+		expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeTruthy();
+		expect(fixture.nativeElement.querySelector('#add-track-title')).toBeTruthy();
+
+		component.addForm.setValue({
+			title: '  New Song  ',
+			isrc: '  EGABC2600001  ',
+			genre: 'Folk',
+			releaseDate: '2026-03-14',
+			artistId: '1',
+		});
+		component.submitAddTrack();
+
+		expect(tracksService.createTrack).toHaveBeenCalledOnceWith({
+			title: 'New Song',
+			isrc: 'EGABC2600001',
+			genre: 'Folk',
+			releaseDate: '2026-03-14',
+			artistId: 1,
+		});
+		expect(component.addDialogOpen()).toBeFalse();
+		expect(component.addSuccess()).toContain('successfully');
+	});
+
+	it('filters Add Track artist choices by a case-insensitive name search', () => {
+		const component = fixture.componentInstance;
+		component.artists.set([
+			{ id: 1, name: 'Noura Vale', email: 'noura@example.test', country: 'Egypt' },
+			{ id: 2, name: 'Mina Sol', email: 'mina@example.test', country: 'Egypt' },
+		]);
+		component.setAddArtistSearch({ target: { value: 'MINA' } } as unknown as Event);
+
+		expect(component.filteredAddArtists().map((artist) => artist.id)).toEqual([2]);
+	});
+
+	it('does not submit an ISRC unless it is exactly 12 characters', () => {
+		const component = fixture.componentInstance;
+		component.openAddDialog();
+		component.addForm.setValue({
+			title: 'New Song',
+			isrc: 'EGABC260001',
+			genre: 'Folk',
+			releaseDate: '2026-03-14',
+			artistId: '1',
+		});
+		component.submitAddTrack();
+		fixture.detectChanges();
+
+		expect(tracksService.createTrack).not.toHaveBeenCalled();
+		expect(component.addForm.controls.isrc.hasError('pattern')).toBeTrue();
+		expect(fixture.nativeElement.textContent).toContain('Use 2 English letters, 3 letters or numbers, then 7 numbers.');
+	});
+
+	it('enforces the exact ISRC character positions', () => {
+		const component = fixture.componentInstance;
+		component.openAddDialog();
+		for (const isrc of ['12ABC1234567', 'EGABC123456A', 'EG-BC1234567']) {
+			component.addForm.setValue({
+				title: 'New Song',
+				isrc,
+				genre: 'Folk',
+				releaseDate: '2026-03-14',
+				artistId: '1',
+			});
+			component.submitAddTrack();
+			expect(component.addForm.controls.isrc.hasError('pattern')).toBeTrue();
+		}
+		expect(tracksService.createTrack).not.toHaveBeenCalled();
+		component.addForm.controls.isrc.setValue('EGAB11234567');
+		expect(component.addForm.controls.isrc.valid).toBeTrue();
+	});
+
+	it('keeps Add Track validation errors actionable and does not submit whitespace-only text', () => {
+		const component = fixture.componentInstance;
+		component.openAddDialog();
+		component.addForm.setValue({
+			title: '   ',
+			isrc: 'EGABC2600001',
+			genre: 'Folk',
+			releaseDate: '2026-03-14',
+			artistId: '1',
+		});
+		component.submitAddTrack();
+		fixture.detectChanges();
+
+		expect(tracksService.createTrack).not.toHaveBeenCalled();
+		expect(component.addSubmitting()).toBeFalse();
+		expect(fixture.nativeElement.textContent).toContain('Enter a track title.');
 	});
 });
 

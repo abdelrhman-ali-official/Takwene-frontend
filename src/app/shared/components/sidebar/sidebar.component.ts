@@ -23,6 +23,7 @@ export class SidebarComponent {
   readonly navigationItems: NavigationItem[] = [
     { label: 'Tracks', path: '/tracks', icon: 'tracks' },
     { label: 'Artists', path: '/artists', icon: 'artists' },
+    { label: 'DSPs', path: '/dsps', icon: 'dsps' },
   ];
 
   signOut(): void {

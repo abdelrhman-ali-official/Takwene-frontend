@@ -39,10 +39,24 @@ export const routes: Routes = [
 					),
 			},
 			{
+				path: 'artists/:id',
+				loadComponent: () =>
+					import('./features/artists/artist-details/artist-details-page.component').then(
+						(component) => component.ArtistDetailsPageComponent,
+					),
+			},
+			{
 				path: 'artists',
 				loadComponent: () =>
 					import('./features/artists/artists-page.component').then(
 						(component) => component.ArtistsPageComponent,
+					),
+			},
+			{
+				path: 'dsps',
+				loadComponent: () =>
+					import('./features/dsps/dsps-page.component').then(
+						(component) => component.DspsPageComponent,
 					),
 			},
 			{ path: '**', redirectTo: 'tracks' },

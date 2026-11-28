@@ -1,0 +1,15 @@
+<section class="artist-details-page" aria-labelledby="artist-heading">
+	<a class="back-link" routerLink="/artists">← Back to Artists</a>
+	@if (loading()) {
+		<section class="artist-details-loading" role="status"><span></span><span></span><span></span></section>
+	} @else if (notFound()) {
+		<section class="artist-details-state" role="status"><h1>Artist not found</h1><p>This artist could not be found in the catalog.</p><a routerLink="/artists">Back to Artists</a></section>
+	} @else if (errorMessage()) {
+		<section class="artist-details-state" role="alert"><h1>Artist unavailable</h1><p>{{ errorMessage() }}</p><button type="button" (click)="retry()">Retry</button></section>
+	} @else {
+		@if (artist(); as artistRecord) {
+			<header class="artist-details-header"><div class="artist-avatar">{{ artistRecord.name.charAt(0).toUpperCase() }}</div><div><span class="eyebrow">ARTIST RECORD / #{{ artistRecord.id }}</span><h1 id="artist-heading">{{ artistRecord.name }}</h1></div></header>
+			<div class="artist-details-grid"><section><span>Email</span><strong>{{ artistRecord.email }}</strong></section><section><span>Country</span><strong>{{ artistRecord.country }}</strong></section><section><span>Artist ID</span><strong>{{ artistRecord.id }}</strong></section></div>
+		}
+	}
+</section>

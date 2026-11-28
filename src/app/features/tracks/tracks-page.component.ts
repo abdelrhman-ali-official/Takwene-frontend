@@ -2,10 +2,10 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { Artist, Track, TrackFilters, TrackStatus } from './data/tracks.models';
+import { Artist, CreateTrackRequest, Track, TrackFilters, TrackStatus } from './data/tracks.models';
 import { ArtistsService } from './data/artists.service';
 import { TracksService } from './data/tracks.service';
 
@@ -58,6 +58,24 @@ export class TracksPageComponent implements OnInit {
   readonly hasActiveFilters = computed(() => {
     const filters = this.appliedFilters();
     return filters.artistId !== undefined || Boolean(filters.genre) || Boolean(filters.status);
+  });
+
+  readonly addDialogOpen = signal(false);
+  readonly addSubmitting = signal(false);
+  readonly addError = signal('');
+  readonly addSuccess = signal('');
+  readonly addArtistSearch = signal('');
+  readonly filteredAddArtists = computed(() => {
+    const query = this.addArtistSearch().trim().toLocaleLowerCase();
+    if (!query) return this.artists();
+    return this.artists().filter((artist) => artist.name.toLocaleLowerCase().includes(query));
+  });
+  readonly addForm = this.formBuilder.nonNullable.group({
+    title: ['', Validators.required],
+    isrc: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2}[A-Za-z0-9]{3}\d{7}$/)]],
+    genre: ['', Validators.required],
+    releaseDate: ['', Validators.required],
+    artistId: ['', Validators.required],
   });
 
   ngOnInit(): void {
@@ -121,6 +139,72 @@ export class TracksPageComponent implements OnInit {
 
   retryTracks(): void {
     this.loadTracks(this.pageIndex());
+  }
+
+  openAddDialog(): void {
+    this.addForm.reset({ title: '', isrc: '', genre: '', releaseDate: '', artistId: '' });
+    this.addArtistSearch.set('');
+    this.addError.set('');
+    this.addSuccess.set('');
+    this.addDialogOpen.set(true);
+  }
+
+  setAddArtistSearch(event: Event): void {
+    this.addArtistSearch.set((event.target as HTMLInputElement).value);
+    this.addForm.controls.artistId.setValue('');
+  }
+
+  closeAddDialog(): void {
+    if (this.addSubmitting()) return;
+    this.addDialogOpen.set(false);
+    this.addError.set('');
+  }
+
+  submitAddTrack(): void {
+    if (this.addSubmitting()) return;
+    this.addForm.controls.title.setValue(this.addForm.controls.title.value.trim());
+    this.addForm.controls.isrc.setValue(this.addForm.controls.isrc.value.trim());
+    if (this.addForm.invalid) {
+      this.addForm.markAllAsTouched();
+      return;
+    }
+    const values = this.addForm.getRawValue();
+    const artistId = Number(values.artistId);
+    if (!Number.isSafeInteger(artistId) || artistId < 1) {
+      this.addError.set('Select a valid artist.');
+      return;
+    }
+    const request: CreateTrackRequest = {
+      title: values.title.trim(),
+      isrc: values.isrc.trim(),
+      genre: values.genre,
+      releaseDate: values.releaseDate,
+      artistId,
+    };
+    if (!request.title || !request.isrc) {
+      this.addForm.controls.title.setValue(request.title);
+      this.addForm.controls.isrc.setValue(request.isrc);
+      this.addForm.markAllAsTouched();
+      return;
+    }
+    this.addSubmitting.set(true);
+    this.addError.set('');
+    this.tracksService.createTrack(request).subscribe({
+      next: () => {
+        this.addSubmitting.set(false);
+        this.addDialogOpen.set(false);
+        this.addSuccess.set('Track created successfully.');
+        this.filtersForm.reset({ artistId: '', genre: '', status: '' });
+        this.appliedFilters.set({});
+        this.loadTracks(1);
+      },
+      error: (error: unknown) => {
+        this.addSubmitting.set(false);
+        this.addError.set(error instanceof HttpErrorResponse && error.status === 0
+          ? 'Unable to reach the server. Check your connection and try again.'
+          : 'The track could not be created.');
+      },
+    });
   }
 
   private loadTracks(pageIndex: number): void {

@@ -1,0 +1,22 @@
+<section class="dsps-page" aria-labelledby="page-heading">
+	<header class="page-header">
+		<div><div class="eyebrow"><span></span>PLATFORM DIRECTORY</div><h2 id="page-heading">DSPs</h2><p>Explore the supported digital service providers.</p></div>
+		<span class="dsp-count">{{ dsps().length }} platforms</span>
+	</header>
+	@if (loading()) {
+		<div class="dsp-loading" role="status"><span></span><span></span><span></span></div>
+	} @else if (errorMessage()) {
+		<section class="dsp-state" role="alert"><h3>DSP catalog unavailable</h3><p>{{ errorMessage() }}</p><button type="button" (click)="load()">Retry</button></section>
+	} @else if (dsps().length === 0) {
+		<section class="dsp-state"><h3>No DSP platforms</h3><p>The catalog has not returned any platforms.</p></section>
+	} @else {
+		<div class="dsp-grid">
+			@for (dsp of dsps(); track dsp.id) {
+				<article class="dsp-card">
+					<div class="dsp-mark" aria-hidden="true">{{ dsp.name.charAt(0) }}</div>
+					<div><h3>{{ dsp.name }}</h3><p>DSP ID <span>{{ dsp.id }}</span></p></div>
+				</article>
+			}
+		</div>
+	}
+</section>

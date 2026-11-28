@@ -1,12 +1,43 @@
-<section class="catalog-page" aria-labelledby="page-heading">
-  <div class="page-intro">
-    <div class="eyebrow"><span></span>YOUR CATALOG</div>
-    <h2 id="page-heading">Artists</h2>
-    <p>A home for the people behind every release.</p>
-  </div>
-  <div class="empty-state">
-    <div class="empty-art" aria-hidden="true"><svg viewBox="0 0 72 72"><circle cx="30" cy="25" r="10" /><path d="M11 57c1-11 7-17 19-17s18 6 19 17M49 18a9 9 0 0 1 0 17m3 7c6 2 9 7 9 15" /><path class="art-line" d="M12 63h48" /></svg></div>
-    <div class="empty-copy"><span class="empty-kicker">ARTIST MANAGEMENT</span><h3>Artist tools are on the way</h3><p>The artist workspace is being prepared. Artist management will arrive in a later phase.</p></div>
-    <span class="phase-label">PHASE 1 <span aria-hidden="true">/</span> FOUNDATION</span>
-  </div>
+<section class="artists-page" aria-labelledby="page-heading">
+	<header class="page-header">
+		<div><div class="eyebrow"><span></span>YOUR CATALOG</div><h2 id="page-heading">Artists</h2><p>A home for the people behind every release.</p></div>
+		<div class="artist-page-actions">
+			<label class="artist-search"><span class="visually-hidden">Search artists by name</span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input type="search" [value]="artistSearch()" (input)="searchArtists($event)" placeholder="Search artists by name" /></label>
+			<button class="add-artist-button" type="button" (click)="openCreate()"><span aria-hidden="true">+</span> Add Artist</button>
+		</div>
+	</header>
+	@if (successMessage()) { <p class="artist-success" role="status">{{ successMessage() }}</p> }
+	@if (loading()) {
+		<div class="artist-loading" role="status"><span></span><span></span><span></span></div>
+	} @else if (errorMessage()) {
+		<section class="artist-state" role="alert"><h3>Artists unavailable</h3><p>{{ errorMessage() }}</p><button type="button" (click)="loadArtists()">Retry</button></section>
+	} @else if (artists().length === 0) {
+		<section class="artist-state"><h3>No artists yet</h3><p>Add an artist to start building your catalog.</p><button type="button" (click)="openCreate()">Add Artist</button></section>
+	} @else if (filteredArtists().length === 0) {
+		<section class="artist-state" role="status"><h3>No matching artists</h3><p>Try another artist name.</p><button type="button" (click)="clearArtistSearch()">Clear search</button></section>
+	} @else {
+		<div class="artist-table-shell">
+			<table class="artist-table"><thead><tr><th>Artist</th><th>Email</th><th>Country</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
+				@for (artist of filteredArtists(); track artist.id) {
+					<tr><td><a [routerLink]="['/artists', artist.id]" class="artist-name-link"><span class="artist-mark">{{ artist.name.charAt(0).toUpperCase() }}</span><strong>{{ artist.name }}</strong></a></td><td>{{ artist.email }}</td><td>{{ artist.country }}</td><td><div class="row-actions"><a [routerLink]="['/artists', artist.id]" class="details-link artist-details-action">Details<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg></a><button type="button" (click)="openEdit(artist)">Edit</button><button type="button" class="danger-action" (click)="openDelete(artist)">Delete</button></div></td></tr>
+				}
+			</tbody></table>
+		</div>
+		<div class="artist-cards">
+			@for (artist of filteredArtists(); track artist.id) {
+				<article class="artist-card"><div class="artist-card-heading"><span class="artist-mark">{{ artist.name.charAt(0).toUpperCase() }}</span><div><h3><a [routerLink]="['/artists', artist.id]">{{ artist.name }}</a></h3><p>{{ artist.country }}</p></div></div><p class="artist-email">{{ artist.email }}</p><div class="row-actions"><a [routerLink]="['/artists', artist.id]" class="details-link artist-details-action">Details<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg></a><button type="button" (click)="openEdit(artist)">Edit</button><button type="button" class="danger-action" (click)="openDelete(artist)">Delete</button></div></article>
+			}
+		</div>
+	}
+
+	@if (dialogOpen()) {
+		<div class="artist-dialog-layer"><button class="artist-dialog-backdrop" type="button" aria-label="Close artist dialog" [disabled]="submitting()" (click)="closeDialog()"></button><section class="artist-dialog" role="dialog" aria-modal="true"><header><div><span class="section-kicker">ARTIST RECORD</span><h3>{{ editingArtist() ? 'Edit artist' : 'Add artist' }}</h3></div><button type="button" class="dialog-close" [disabled]="submitting()" (click)="closeDialog()" aria-label="Close">×</button></header>
+			@if (submitError()) { <p class="artist-form-error" role="alert">{{ submitError() }}</p> }
+			<form [formGroup]="form" (ngSubmit)="submitArtist()" novalidate><label>Name<input type="text" formControlName="name" autocomplete="name" />@if (form.controls.name.invalid && form.controls.name.touched) { <span class="field-error">Name is required.</span> }</label><label>Email<input type="email" formControlName="email" autocomplete="email" />@if (form.controls.email.invalid && form.controls.email.touched) { <span class="field-error">{{ form.controls.email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}</span> }</label><label class="country-field">Country<div class="country-combobox"><div class="country-input-wrap"><input type="text" [value]="countrySearch()" (input)="searchCountries($event)" (focus)="openCountryOptions()" (blur)="closeCountryOptions()" (keydown.escape)="closeCountryOptions()" role="combobox" aria-autocomplete="list" aria-controls="country-options" [attr.aria-expanded]="countryOptionsOpen()" placeholder="Search or choose a country" autocomplete="off" />@if (countrySearch()) { <button type="button" class="country-clear" aria-label="Clear country" (mousedown)="$event.preventDefault()" (click)="clearCountrySearch()">×</button> }<span class="country-chevron" aria-hidden="true">⌄</span></div>@if (countryOptionsOpen()) { <div class="country-options" id="country-options" role="listbox">@for (country of filteredCountries(); track country.code) { <button type="button" role="option" [attr.aria-selected]="form.controls.country.value === country.name" (mousedown)="$event.preventDefault()" (click)="selectCountry(country)"><span class="country-flag">{{ country.flag }}</span><span>{{ country.name }}</span></button> } @if (filteredCountries().length === 0) { <p class="country-no-results">No countries match that search.</p> }</div> }</div>@if (form.controls.country.invalid && form.controls.country.touched) { <span class="field-error">Choose a country from the list.</span> }</label><footer><button type="button" class="cancel-button" [disabled]="submitting()" (click)="closeDialog()">Cancel</button><button type="submit" class="save-button" [disabled]="submitting() || form.invalid">{{ submitting() ? 'Saving…' : 'Save artist' }}</button></footer></form>
+		</section></div>
+	}
+
+	@if (deleteDialogOpen()) {
+		<div class="artist-dialog-layer"><button class="artist-dialog-backdrop" type="button" aria-label="Close delete confirmation" [disabled]="deleteSubmitting()" (click)="closeDelete()"></button><section class="artist-dialog artist-delete-dialog" role="alertdialog" aria-modal="true"><div class="delete-icon">!</div><h3>Delete artist?</h3><p>This will permanently remove <strong>{{ deletingArtist()?.name }}</strong>. Artists with associated tracks cannot be deleted.</p>@if (deleteError()) { <p class="artist-form-error" role="alert">{{ deleteError() }}</p> }<footer><button type="button" class="cancel-button" [disabled]="deleteSubmitting()" (click)="closeDelete()">Cancel</button><button type="button" class="delete-button" [disabled]="deleteSubmitting()" (click)="confirmDelete()">{{ deleteSubmitting() ? 'Deleting…' : 'Delete permanently' }}</button></footer></section></div>
+	}
 </section>

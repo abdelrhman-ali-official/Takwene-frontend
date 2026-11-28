@@ -82,7 +82,7 @@ export class TrackDetailsPageComponent implements OnInit {
 	readonly artistsError = signal('');
 	readonly editForm = this.formBuilder.nonNullable.group({
 		title: ['', Validators.required],
-		isrc: ['', Validators.required],
+		isrc: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2}[A-Za-z0-9]{3}\d{7}$/)]],
 		genre: ['', Validators.required],
 		releaseDate: this.formBuilder.control('', Validators.required),
 		artistId: ['', Validators.required],
@@ -371,7 +371,7 @@ export class TrackDetailsPageComponent implements OnInit {
 			title: track.title,
 			isrc: track.isrc,
 			genre: track.genre,
-			releaseDate: String(normalizeDateInput(track.releaseDate) ?? ''),
+			releaseDate: normalizeDateInput(track.releaseDate),
 			artistId: track.artist?.id?.toString() ?? '',
 		});
 		this.editDialogOpen.set(true);
@@ -403,11 +403,16 @@ export class TrackDetailsPageComponent implements OnInit {
 
 	submitTrackEdit(): void {
 		const id = this.currentTrackId();
-		if (id === null || this.editForm.invalid || this.editSubmitting()) {
+		if (id === null || this.editSubmitting()) {
+			return;
+		}
+		this.editForm.controls.title.setValue(this.editForm.controls.title.value.trim());
+		this.editForm.controls.isrc.setValue(this.editForm.controls.isrc.value.trim());
+		if (this.editForm.invalid) {
 			this.editForm.markAllAsTouched();
-			if (this.editForm.invalid) {
-				this.editError.set('Complete all track information fields before saving.');
-			}
+			this.editError.set(this.editForm.controls.isrc.invalid
+				? 'Use 2 English letters, 3 letters or numbers, then 7 numbers.'
+				: 'Complete all track information fields before saving.');
 			return;
 		}
 		const values = this.editForm.getRawValue();
@@ -583,12 +588,12 @@ function getBackendErrorMessage(value: unknown): string | null {
 	return null;
 }
 
-function normalizeDateInput(date: string | null | undefined): Date | null {
+function normalizeDateInput(date: string | null | undefined): string {
 	if (!date) {
-		return null;
+		return '';
 	}
-	const parsed = new Date(date);
-	return !isNaN(parsed.getTime()) ? parsed : null;
+	const match = /^\d{4}-\d{2}-\d{2}/.exec(date);
+	return match ? match[0] : '';
 }
 
 function trackStatusValueFromName(status: string): TrackStatusValue | null {

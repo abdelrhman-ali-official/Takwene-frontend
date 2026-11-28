@@ -10,7 +10,8 @@
 	.total-count strong { color: var(--color-ink); font-size: 18px; font-weight: 600; line-height: 1.2; }
 	.total-count span { color: var(--color-subtle); font-size: 10px; }
 	.add-button, .apply-button, .clear-button, .details-button, .page-button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: 11px; font-weight: 600; }
-	.add-button { padding: 0 13px; border-color: rgb(195 215 122 / 24%); background: var(--color-accent); color: #14170e; cursor: not-allowed; opacity: .58; }
+	.add-button { padding: 0 13px; border-color: rgb(195 215 122 / 24%); background: var(--color-accent); color: #14170e; cursor: pointer; }
+	.add-button:hover { filter: brightness(1.06); }
 	.add-button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.6; }
 	.filter-panel, .table-shell, .loading-panel, .state-panel, .track-card { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: linear-gradient(112deg, rgb(255 255 255 / 2.5%), rgb(255 255 255 / .7%) 68%); box-shadow: inset 0 1px rgb(255 255 255 / 2%); backdrop-filter: blur(14px); }
 	.filter-panel { margin-bottom: 20px; padding: 18px 20px; }
@@ -288,4 +289,8 @@
 	.management-dialog--delete p { margin: 0 0 14px; color: var(--color-muted); font-size: 11px; }
 	.delete-confirm-button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid rgb(224 117 117 / 42%); border-radius: var(--radius-sm); background: rgb(224 117 117 / 12%); color: #efb0b0; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
 	.delete-confirm-button:disabled { cursor: wait; opacity: .48; }
+	.compact-artist { display: flex; align-items: center; gap: 11px; }
+	.compact-artist > div:last-child { display: grid; gap: 5px; }
+	.compact-artist strong { color: var(--color-ink); font-size: 12px; }
+	.compact-artist a { color: var(--color-accent); font-size: 10px; font-weight: 700; text-decoration: none; }
 }

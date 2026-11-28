@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 
 import {
 	DistributionStatusValue,
+	CreateTrackRequest,
 	PaginatedResponse,
 	Track,
 	TrackDetails,
@@ -67,5 +68,9 @@ export class TracksService {
 		return this.http.delete<unknown>(`/api/Tracks/${id}`).pipe(
 			map(() => undefined),
 		);
+	}
+
+	createTrack(request: CreateTrackRequest): Observable<void> {
+		return this.http.post<unknown>('/api/Tracks', request).pipe(map(() => undefined));
 	}
 }

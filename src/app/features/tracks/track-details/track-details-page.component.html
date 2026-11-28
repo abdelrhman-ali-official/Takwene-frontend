@@ -92,21 +92,11 @@
 				</section>
 
 				<section class="details-panel artist-panel" aria-labelledby="artist-heading">
-					<div class="section-heading">
-						<div><span class="section-kicker">CREDITS</span><h2 id="artist-heading">Artist</h2></div>
-					</div>
+					<div class="section-heading"><div><span class="section-kicker">CREDITS</span><h2 id="artist-heading">Artist page</h2></div></div>
 					@if (track.artist) {
-						<div class="artist-profile">
-							<div class="artist-mark" aria-hidden="true">{{ fieldValue(track.artist.name).charAt(0).toUpperCase() }}</div>
-							<div class="artist-identity"><strong>{{ fieldValue(track.artist.name) }}</strong><span>Artist</span></div>
-						</div>
-						<dl class="artist-meta">
-							<div><dt>Email</dt><dd>{{ fieldValue(track.artist.email) }}</dd></div>
-							<div><dt>Country</dt><dd>{{ fieldValue(track.artist.country) }}</dd></div>
-							<div><dt>Artist ID</dt><dd class="detail-mono">{{ track.artist.id }}</dd></div>
-						</dl>
+						<a class="artist-details-link artist-details-action" [routerLink]="['/artists', track.artist.id]">View artist details<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg></a>
 					} @else {
-						<p class="incomplete-note">Artist information was not included with this track.</p>
+						<p class="incomplete-note">Artist details are unavailable for this track.</p>
 					}
 				</section>
 			</div>
@@ -147,21 +137,6 @@
 							<strong>No distributions yet</strong>
 							<p>No DSP distribution records were returned for this track.</p>
 						</div>
-					}
-				</section>
-
-				<section class="details-panel dsp-catalog-panel" aria-labelledby="dsp-catalog-heading">
-					<div class="section-heading">
-						<div><span class="section-kicker">PLATFORM DIRECTORY</span><h2 id="dsp-catalog-heading">DSP catalog</h2></div>
-					</div>
-					@if (dspCatalogLoading()) {
-						<p class="catalog-note" role="status">Loading DSP catalog…</p>
-					} @else if (dspCatalogError()) {
-						<div class="catalog-error"><p>The DSP catalog could not be loaded.</p><button type="button" (click)="loadDspCatalog()">Retry</button></div>
-					} @else {
-						<ul class="dsp-catalog-list">
-							@for (dsp of dspCatalog(); track dsp.id) { <li><span class="catalog-dot" aria-hidden="true"></span>{{ dsp.name }}</li> }
-						</ul>
 					}
 				</section>
 			</div>
@@ -217,7 +192,7 @@
 					<form [formGroup]="editForm" (ngSubmit)="submitTrackEdit()" novalidate>
 						<div class="edit-fields-grid">
 							<label>Title<input type="text" formControlName="title" /></label>
-							<label>ISRC<input type="text" formControlName="isrc" /></label>
+							<label>ISRC<input type="text" formControlName="isrc" maxlength="12" />@if (editForm.controls.isrc.touched && editForm.controls.isrc.hasError('required')) { <span class="inline-management-error">Enter an ISRC.</span> } @else if (editForm.controls.isrc.touched && editForm.controls.isrc.hasError('pattern')) { <span class="inline-management-error">Use 2 English letters, 3 letters or numbers, then 7 numbers.</span> }</label>
 							<label>Genre<input type="text" formControlName="genre" /></label>
 							<label>Release date<input type="date" formControlName="releaseDate" /></label>
 							<label>Artist<select formControlName="artistId"><option value="">Select artist</option>@for (artist of artists(); track artist.id) { <option [value]="artist.id">{{ artist.name }}</option> }</select></label>

@@ -54,19 +54,18 @@ describe('TrackDetailsPageComponent', () => {
 		fixture.detectChanges();
 	});
 
-	it('loads and renders track, artist, distribution, and DSP catalog data', () => {
+	it('loads and renders track, compact artist, and distribution data', () => {
 		const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
 		expect(tracksService.getTrackDetails).toHaveBeenCalledOnceWith(1);
-		expect(dspsService.getDsps).toHaveBeenCalledOnceWith();
 		expect(text).toContain('Cairo After Rain');
 		expect(text).toContain('Noura Vale');
-		expect(text).toContain('noura.vale@example.test');
-		expect(text).toContain('Egypt');
+		expect(text).toContain('View artist details');
+		expect(text).not.toContain('noura.vale@example.test');
+		expect(text).not.toContain('YouTube Music');
 		expect(text).toContain('EGNVA2400001');
 		expect(text).toContain('Spotify');
 		expect(text).toContain('Apple Music');
 		expect(text).toContain('Live');
-		expect(text).toContain('YouTube Music');
 		expect(fixture.nativeElement.querySelectorAll('.distribution-item').length).toBe(2);
 		expect(fixture.nativeElement.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-28T22:11:30.5704398');
 	});
@@ -131,7 +130,7 @@ describe('TrackDetailsPageComponent', () => {
 		expect(fixture.nativeElement.querySelector('.details-state button')).toBeTruthy();
 	});
 
-	it('keeps details visible when the separate DSP catalog request fails', () => {
+	it('keeps details visible when the distribution catalog request fails', () => {
 		dspsService.getDsps.and.returnValue(throwError(() => new Error('offline')));
 		dspsService.getDsps.calls.reset();
 		fixture.componentInstance.loadDspCatalog();
@@ -139,7 +138,7 @@ describe('TrackDetailsPageComponent', () => {
 
 		expect(fixture.componentInstance.state()).toBe('loaded');
 		expect(fixture.nativeElement.textContent).toContain('Cairo After Rain');
-		expect(fixture.nativeElement.textContent).toContain('DSP catalog could not be loaded');
+		expect(fixture.componentInstance.dspCatalogError()).toBeTrue();
 	});
 
 	it('opens and closes the distribution dialog', () => {
@@ -282,6 +281,24 @@ describe('TrackDetailsPageComponent', () => {
 		fixture.componentInstance.editForm.controls.title.setValue('');
 		fixture.componentInstance.submitTrackEdit();
 		expect(tracksService.updateTrack).not.toHaveBeenCalled();
+
+		fixture.componentInstance.editForm.setValue({
+			title: 'Cairo After Rain Revised',
+			isrc: 'EGNVA240001',
+			genre: 'Indie Pop',
+			releaseDate: '2024-02-09',
+			artistId: '1',
+		});
+		fixture.componentInstance.submitTrackEdit();
+		expect(tracksService.updateTrack).not.toHaveBeenCalled();
+		expect(fixture.componentInstance.editError()).toBe('Use 2 English letters, 3 letters or numbers, then 7 numbers.');
+
+		fixture.componentInstance.editForm.controls.isrc.setValue('EGNVA24000A1');
+		fixture.componentInstance.submitTrackEdit();
+		expect(tracksService.updateTrack).not.toHaveBeenCalled();
+		expect(fixture.componentInstance.editForm.controls.isrc.hasError('pattern')).toBeTrue();
+		fixture.componentInstance.editForm.controls.isrc.setValue('EGNVA2400001');
+		expect(fixture.componentInstance.editForm.controls.isrc.valid).toBeTrue();
 
 		fixture.componentInstance.editForm.setValue({
 			title: 'Cairo After Rain Revised',

@@ -14,6 +14,8 @@
 	--color-border: rgb(255 255 255 / 8%);
 	--color-accent: #c3d77a;
 	--color-accent-soft: rgb(195 215 122 / 12%);
+	--pointer-x: 50vw;
+	--pointer-y: 50vh;
 	--radius-sm: 8px;
 	--radius-md: 12px;
 	--radius-lg: 18px;
@@ -22,6 +24,23 @@
 * { box-sizing: border-box; }
 html, body { min-width: 320px; min-height: 100%; margin: 0; }
 body { background: var(--color-canvas); color: var(--color-ink); font-size: 14px; line-height: 1.5; }
+body::after {
+	position: fixed;
+	inset: -36px;
+	z-index: 20;
+	background: radial-gradient(190px circle at var(--pointer-x) var(--pointer-y), rgb(89 205 119 / 17%), rgb(47 143 78 / 8%) 43%, transparent 76%);
+	content: '';
+	opacity: 0;
+	filter: blur(24px);
+	mix-blend-mode: screen;
+	pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+	body::after { opacity: 0.72; }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+	body::after { display: none; }
+}
 button, a { font: inherit; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 ::selection { background: var(--color-accent); color: #14170e; }

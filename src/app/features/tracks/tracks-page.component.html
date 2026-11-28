@@ -7,7 +7,7 @@
     </div>
     <div class="header-actions">
       <div class="total-count" aria-live="polite"><strong>{{ hasLoadedTracks() ? totalCount() : '—' }}</strong><span>matching tracks</span></div>
-      <button class="add-button" type="button" disabled title="Track creation is not available yet">
+      <button class="add-button" type="button" (click)="openAddDialog()">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
         Add Track
       </button>
@@ -135,5 +135,29 @@
         </button>
       </div>
     </footer>
+  }
+  @if (addSuccess()) { <p class="add-track-success" role="status">{{ addSuccess() }}</p> }
+  @if (addDialogOpen()) {
+    <div class="add-track-dialog-layer">
+      <button class="add-track-dialog-backdrop" type="button" aria-label="Close Add Track dialog" [disabled]="addSubmitting()" (click)="closeAddDialog()"></button>
+      <section class="add-track-dialog" role="dialog" aria-modal="true" aria-labelledby="add-track-title">
+        <header><div><span class="section-kicker">NEW CATALOG RECORD</span><h2 id="add-track-title">Add Track</h2></div><button type="button" class="dialog-close-button" [disabled]="addSubmitting()" (click)="closeAddDialog()" aria-label="Close">×</button></header>
+        @if (addError()) { <p class="add-track-error" role="alert">{{ addError() }}</p> }
+        <form [formGroup]="addForm" (ngSubmit)="submitAddTrack()" novalidate>
+          <div class="add-track-fields">
+            <label>Title<input type="text" formControlName="title" autocomplete="off" />@if (addForm.controls.title.invalid && addForm.controls.title.touched) { <span class="field-error">Enter a track title.</span> }</label>
+            <label>ISRC<input type="text" formControlName="isrc" autocomplete="off" maxlength="12" />@if (addForm.controls.isrc.touched && addForm.controls.isrc.hasError('required')) { <span class="field-error">Enter an ISRC.</span> } @else if (addForm.controls.isrc.touched && addForm.controls.isrc.hasError('pattern')) { <span class="field-error">Use 2 English letters, 3 letters or numbers, then 7 numbers.</span> }</label>
+            <label>Genre<select formControlName="genre"><option value="">Select genre</option>@for (genre of genreOptions; track genre) { <option [value]="genre">{{ genre }}</option> }</select>@if (addForm.controls.genre.invalid && addForm.controls.genre.touched) { <span class="field-error">Select a genre.</span> }</label>
+            <label>Release Date<input type="date" formControlName="releaseDate" />@if (addForm.controls.releaseDate.invalid && addForm.controls.releaseDate.touched) { <span class="field-error">Select a release date.</span> }</label>
+            <label class="artist-picker-field">Artist
+              <input class="artist-search-input" type="search" [value]="addArtistSearch()" (input)="setAddArtistSearch($event)" placeholder="Search artists by name" autocomplete="off" />
+              <select formControlName="artistId"><option value="">Select artist</option>@for (artist of filteredAddArtists(); track artist.id) { <option [value]="artist.id">{{ artist.name }}</option> }</select>
+              @if (artistsLoading()) { <span class="field-hint">Loading artists…</span> } @else if (artistsError()) { <span class="field-error">Artists could not be loaded. <button type="button" class="inline-retry" (click)="loadArtists()">Retry</button></span> } @else if (artists().length === 0) { <span class="field-error">Add an artist before creating a track.</span> } @else if (addArtistSearch().trim() && filteredAddArtists().length === 0) { <span class="field-hint">No artists match that name.</span> } @else if (addForm.controls.artistId.invalid && addForm.controls.artistId.touched) { <span class="field-error">Select an artist.</span> }
+            </label>
+          </div>
+          <footer class="add-track-actions"><button type="button" class="dialog-cancel-button" [disabled]="addSubmitting()" (click)="closeAddDialog()">Cancel</button><button type="submit" class="dialog-submit-button" [disabled]="addSubmitting()">{{ addSubmitting() ? 'Creating…' : 'Add Track' }}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg></button></footer>
+        </form>
+      </section>
+    </div>
   }
 </section>

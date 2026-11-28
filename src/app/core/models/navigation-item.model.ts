@@ -1,5 +1,5 @@
 export interface NavigationItem {
   label: string;
   path: string;
-  icon: 'tracks' | 'artists';
+  icon: 'tracks' | 'artists' | 'dsps';
 }

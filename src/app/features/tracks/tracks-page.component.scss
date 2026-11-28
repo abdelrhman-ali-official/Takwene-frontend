@@ -1,0 +1,231 @@
+.add-track-success,
+.add-track-error {
+  margin: 0.5rem 0 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.add-track-success {
+  border-color: rgb(195 215 122 / 28%);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.add-track-error {
+  border-color: rgb(224 117 117 / 28%);
+  background: rgb(224 117 117 / 8%);
+  color: #efb0b0;
+}
+
+.add-track-dialog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.add-track-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(0 0 0 / 72%);
+  backdrop-filter: blur(8px);
+}
+
+.add-track-dialog {
+  position: relative;
+  width: min(680px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 45%);
+}
+
+.add-track-dialog header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.add-track-dialog header h2 {
+  margin: 0.25rem 0 0;
+  color: var(--color-ink);
+}
+
+.section-kicker {
+  color: var(--color-subtle);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.dialog-close-button,
+.dialog-cancel-button,
+.dialog-submit-button {
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.dialog-close-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 1.1rem;
+}
+
+.dialog-close-button:hover,
+.dialog-cancel-button:hover {
+  border-color: rgb(195 215 122 / 35%);
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.add-track-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.add-track-fields label {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.add-track-fields input,
+.add-track-fields select {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  padding: 0.7rem 0.8rem;
+  color-scheme: dark;
+}
+
+.add-track-fields input:focus,
+.add-track-fields select:focus {
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 1px;
+}
+
+.add-track-fields .artist-search-input {
+  min-height: 40px;
+  border-color: rgb(195 215 122 / 18%);
+  background: var(--color-surface);
+}
+
+.add-track-fields .artist-search-input::placeholder {
+  color: var(--color-subtle);
+}
+
+.artist-picker-field select {
+  margin-top: 0.1rem;
+}
+
+.add-track-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.dialog-cancel-button,
+.dialog-submit-button {
+  min-height: 44px;
+  padding: 0 1rem;
+  font-size: 0.9rem;
+}
+
+.dialog-cancel-button {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.dialog-submit-button {
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: #14170e;
+  font-weight: 700;
+}
+
+.dialog-submit-button:hover:not(:disabled) {
+  border-color: #d3e795;
+  background: #d3e795;
+}
+
+.dialog-submit-button svg,
+.artist-details-action svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  transition: transform 140ms ease;
+}
+
+.dialog-submit-button:hover:not(:disabled) svg,
+.artist-details-action:hover svg {
+  transform: translateX(2px);
+}
+
+.dialog-submit-button:disabled,
+.dialog-cancel-button:disabled,
+.dialog-close-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.field-error {
+  color: #e6a1a1;
+  font-size: 0.75rem;
+}
+
+.field-hint {
+  color: var(--color-subtle);
+  font-size: 0.75rem;
+}
+
+.inline-retry {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+@media (max-width: 600px) {
+  .add-track-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .add-track-actions {
+    flex-direction: column-reverse;
+  }
+
+  .dialog-cancel-button,
+  .dialog-submit-button {
+    width: 100%;
+  }
+}

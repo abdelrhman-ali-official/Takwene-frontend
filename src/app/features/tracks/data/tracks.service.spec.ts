@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { CreateTrackRequest } from './tracks.models';
 import { TracksService } from './tracks.service';
 
 describe('TracksService', () => {
@@ -84,6 +85,22 @@ describe('TracksService', () => {
 			artist: null,
 			distributions: [],
 		});
+	});
+
+	it('creates a track using the catalog endpoint and exact request body', () => {
+		const body: CreateTrackRequest = {
+			title: 'New Song',
+			isrc: 'EGABC2600001',
+			genre: 'Folk',
+			releaseDate: '2026-03-14',
+			artistId: 7,
+		};
+		service.createTrack(body).subscribe();
+		const request = httpTesting.expectOne('/api/Tracks');
+
+		expect(request.request.method).toBe('POST');
+		expect(request.request.body).toEqual(body);
+		request.flush({ id: 21 });
 	});
 
 	it('posts unique DSP IDs to the confirmed distribution route without depending on the response body', () => {
