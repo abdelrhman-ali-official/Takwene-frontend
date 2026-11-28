@@ -20,8 +20,10 @@
     </a>
   </nav>
   <div class="sidebar-footer">
-    <div class="profile-avatar" aria-hidden="true">T</div>
-    <div class="profile-copy"><span class="profile-name">Workspace member</span><span class="profile-detail">Account placeholder</span></div>
-    <span class="profile-menu" aria-hidden="true">···</span>
+    <div class="profile-avatar" aria-hidden="true">{{ userInitials }}</div>
+    <div class="profile-copy"><span class="profile-name">{{ currentUser()?.displayName || 'Takwene member' }}</span><span class="profile-detail">{{ currentUser()?.email }}</span></div>
+    <button class="profile-menu" type="button" aria-label="Sign out" title="Sign out" (click)="signOut()">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H8m4-3 4-4-4-4m4 4H7" /></svg>
+    </button>
   </div>
 </aside>

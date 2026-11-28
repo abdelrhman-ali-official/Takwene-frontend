@@ -1,8 +1,16 @@
 import { Routes } from '@angular/router';
 
+import { authGuard, authRoutesMatch } from './core/guards/auth.guard';
+
 export const routes: Routes = [
 	{
 		path: '',
+		canMatch: [authRoutesMatch],
+		loadChildren: () => import('./features/auth/auth.routes').then((module) => module.authRoutes),
+	},
+	{
+		path: '',
+		canActivate: [authGuard],
 		loadComponent: () =>
 			import('./layout/dashboard-layout/dashboard-layout.component').then(
 				(component) => component.DashboardLayoutComponent,

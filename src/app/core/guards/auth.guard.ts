@@ -1,7 +1,23 @@
-import { InjectionToken, inject } from '@angular/core';
-import { CanActivateFn } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
 
-export const AUTHORIZATION_CHECK = new InjectionToken<CanActivateFn>('AUTHORIZATION_CHECK');
+import { AuthService } from '../auth/auth.service';
 
-export const authGuard: CanActivateFn = (route, state) =>
-  inject(AUTHORIZATION_CHECK)(route, state);
+export const authGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  return auth.isAuthenticated()
+    ? true
+    : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+};
+
+export const guestGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  return auth.isAuthenticated() ? router.createUrlTree(['/']) : true;
+};
+
+export const authRoutesMatch: CanMatchFn = (_route, segments) =>
+  segments.length > 0 && ['login', 'register'].includes(segments[0].path);

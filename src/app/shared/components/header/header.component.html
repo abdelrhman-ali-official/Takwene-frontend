@@ -8,5 +8,5 @@
       <img src="assets/takwene_logo_transparent_4x.png" alt="Takwene" />
     </a>
   </div>
-  <div class="topbar-actions"><span class="workspace-status"><span aria-hidden="true"></span>Workspace</span><div class="header-avatar" aria-label="Workspace member profile placeholder">T</div></div>
+  <div class="topbar-actions"><span class="workspace-status"><span aria-hidden="true"></span>Workspace</span><div class="header-avatar" [attr.aria-label]="currentUser()?.displayName || 'Takwene member'">{{ userInitials }}</div></div>
 </header>
