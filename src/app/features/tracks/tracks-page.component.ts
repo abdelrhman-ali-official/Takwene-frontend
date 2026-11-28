@@ -1,9 +1,154 @@
-import { Component } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+
+import { Artist, Track, TrackFilters, TrackStatus } from './data/tracks.models';
+import { ArtistsService } from './data/artists.service';
+import { TracksService } from './data/tracks.service';
 
 @Component({
   selector: 'app-tracks-page',
   standalone: true,
+  imports: [DatePipe, ReactiveFormsModule],
   templateUrl: './tracks-page.component.html',
   styleUrl: './tracks-page.component.scss',
 })
-export class TracksPageComponent {}
+export class TracksPageComponent implements OnInit {
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly tracksService = inject(TracksService);
+  private readonly artistsService = inject(ArtistsService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly pageSizeOptions = [10, 20, 50];
+  readonly genreOptions = [
+    'Indie Pop',
+    'Electronic',
+    'Alternative Rock',
+    'Folk',
+    'Latin Pop',
+    'Dance',
+    'Ambient',
+    'Singer-Songwriter',
+  ];
+  readonly statusOptions: TrackStatus[] = ['Draft', 'Submitted', 'Distributed'];
+  readonly filtersForm = this.formBuilder.nonNullable.group({
+    artistId: this.formBuilder.control({ value: '', disabled: true }),
+    genre: '',
+    status: '',
+  });
+
+  readonly tracks = signal<Track[]>([]);
+  readonly artists = signal<Artist[]>([]);
+  readonly totalCount = signal(0);
+  readonly hasLoadedTracks = signal(false);
+  readonly pageIndex = signal(1);
+  readonly pageSize = signal(10);
+  readonly loading = signal(true);
+  readonly artistsLoading = signal(true);
+  readonly errorMessage = signal('');
+  readonly artistsError = signal('');
+  readonly appliedFilters = signal<TrackFilters>({});
+  readonly artistNames = computed(() => new Map(this.artists().map((artist) => [artist.id, artist.name])));
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize())));
+  readonly rangeStart = computed(() => this.totalCount() === 0 ? 0 : (this.pageIndex() - 1) * this.pageSize() + 1);
+  readonly rangeEnd = computed(() => Math.min(this.pageIndex() * this.pageSize(), this.totalCount()));
+  readonly hasActiveFilters = computed(() => {
+    const filters = this.appliedFilters();
+    return filters.artistId !== undefined || Boolean(filters.genre) || Boolean(filters.status);
+  });
+
+  ngOnInit(): void {
+    this.loadArtists();
+    this.loadTracks(1);
+  }
+
+  loadArtists(): void {
+    this.artistsLoading.set(true);
+    this.artistsError.set('');
+    this.artistsService.getArtists().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (artists) => {
+        this.artists.set(artists);
+        this.artistsLoading.set(false);
+        this.filtersForm.controls.artistId.enable();
+      },
+      error: () => {
+        this.artistsError.set('Artist filters could not be loaded.');
+        this.artistsLoading.set(false);
+        this.filtersForm.controls.artistId.disable();
+      },
+    });
+  }
+
+  applyFilters(): void {
+    const value = this.filtersForm.getRawValue();
+    const artistId = value.artistId ? Number(value.artistId) : undefined;
+    this.appliedFilters.set({
+      ...(artistId !== undefined && Number.isInteger(artistId) ? { artistId } : {}),
+      ...(value.genre ? { genre: value.genre } : {}),
+      ...(value.status ? { status: value.status as TrackStatus } : {}),
+    });
+    this.loadTracks(1);
+  }
+
+  clearFilters(): void {
+    this.filtersForm.reset({ artistId: '', genre: '', status: '' });
+    this.appliedFilters.set({});
+    this.loadTracks(1);
+  }
+
+  changePage(pageIndex: number): void {
+    if (pageIndex < 1 || pageIndex > this.totalPages() || pageIndex === this.pageIndex()) {
+      return;
+    }
+    this.loadTracks(pageIndex);
+  }
+
+  changePageSize(event: Event): void {
+    const value = Number((event.target as HTMLSelectElement).value);
+    if (!this.pageSizeOptions.includes(value)) {
+      return;
+    }
+    this.pageSize.set(value);
+    this.loadTracks(1);
+  }
+
+  artistName(artistId: number): string {
+    return this.artistNames().get(artistId) ?? 'Unknown artist';
+  }
+
+  retryTracks(): void {
+    this.loadTracks(this.pageIndex());
+  }
+
+  private loadTracks(pageIndex: number): void {
+    this.loading.set(true);
+    this.errorMessage.set('');
+    this.tracksService.getTracks({
+      ...this.appliedFilters(),
+      pageIndex,
+      pageSize: this.pageSize(),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (response) => {
+        this.tracks.set(response.items);
+        this.totalCount.set(response.totalCount);
+        this.hasLoadedTracks.set(true);
+        this.pageIndex.set(response.pageIndex);
+        this.pageSize.set(response.pageSize);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.errorMessage.set(getTracksErrorMessage(error));
+        this.loading.set(false);
+      },
+    });
+  }
+}
+
+function getTracksErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse && error.status === 0) {
+    return 'Unable to reach the catalog. Check your connection and try again.';
+  }
+  return 'Tracks could not be loaded right now.';
+}

@@ -1,12 +1,139 @@
-<section class="catalog-page" aria-labelledby="page-heading">
-  <div class="page-intro">
-    <div class="eyebrow"><span></span>YOUR CATALOG</div>
-    <h2 id="page-heading">Tracks</h2>
-    <p>Keep your releases and track details in one considered workspace.</p>
-  </div>
-  <div class="empty-state">
-    <div class="empty-art" aria-hidden="true"><svg viewBox="0 0 72 72"><path d="M39 14v34.2a8.8 8.8 0 1 1-4-7.3V22l24-5v26.2a8.8 8.8 0 1 1-4-7.3V12l-16 2Z" /><path class="art-line" d="M15 58h42" /></svg></div>
-    <div class="empty-copy"><span class="empty-kicker">TRACK MANAGEMENT</span><h3>Track tools are on the way</h3><p>The catalog workspace is being prepared. Track management will arrive in a later phase.</p></div>
-    <span class="phase-label">PHASE 1 <span aria-hidden="true">/</span> FOUNDATION</span>
-  </div>
+<section class="tracks-page" aria-labelledby="page-heading">
+  <header class="page-header">
+    <div class="page-intro">
+      <div class="eyebrow"><span></span>YOUR CATALOG</div>
+      <h2 id="page-heading">Tracks</h2>
+      <p>Manage and monitor your music catalog.</p>
+    </div>
+    <div class="header-actions">
+      <div class="total-count" aria-live="polite"><strong>{{ hasLoadedTracks() ? totalCount() : '—' }}</strong><span>matching tracks</span></div>
+      <button class="add-button" type="button" disabled title="Track creation is not available yet">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+        Add Track
+      </button>
+    </div>
+  </header>
+
+  <section class="filter-panel" aria-label="Track filters">
+    <form [formGroup]="filtersForm" (ngSubmit)="applyFilters()">
+      <div class="filter-fields">
+        <div class="filter-field">
+          <label for="artist-filter">Artist</label>
+          <select id="artist-filter" formControlName="artistId">
+            <option value="">All Artists</option>
+            @for (artist of artists(); track artist.id) {
+              <option [value]="artist.id">{{ artist.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="genre-filter">Genre</label>
+          <select id="genre-filter" formControlName="genre">
+            <option value="">All Genres</option>
+            @for (genre of genreOptions; track genre) {
+              <option [value]="genre">{{ genre }}</option>
+            }
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="status-filter">Status</label>
+          <select id="status-filter" formControlName="status">
+            <option value="">All Statuses</option>
+            @for (status of statusOptions; track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="filter-actions">
+        @if (artistsError()) {
+          <p class="artist-error" role="alert">{{ artistsError() }} <button type="button" (click)="loadArtists()">Retry</button></p>
+        } @else if (artistsLoading()) {
+          <span class="artist-loading" role="status">Loading artists…</span>
+        }
+        <button class="clear-button" type="button" (click)="clearFilters()" [disabled]="loading() || (!hasActiveFilters() && !filtersForm.dirty)">Clear Filters</button>
+        <button class="apply-button" type="submit" [disabled]="loading() || artistsLoading()">Apply Filters</button>
+      </div>
+    </form>
+  </section>
+
+  @if (loading()) {
+    <section class="loading-panel" aria-label="Loading tracks" aria-live="polite">
+      <div class="loading-heading"><span></span><span></span></div>
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="skeleton-row"><span></span><span></span><span></span><span></span><span></span></div>
+      }
+    </section>
+  } @else if (errorMessage()) {
+    <section class="state-panel error-state" role="alert">
+      <div class="state-icon state-icon--error" aria-hidden="true">!</div>
+      <h3>Tracks are unavailable</h3>
+      <p>{{ errorMessage() }}</p>
+      <button class="apply-button" type="button" (click)="retryTracks()">Retry</button>
+    </section>
+  } @else if (tracks().length === 0) {
+    <section class="state-panel empty-state">
+      <div class="state-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M10 17V5l9-2v12m-9-7 9-2M6.5 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm9-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /></svg>
+      </div>
+      <h3>{{ hasActiveFilters() ? 'No tracks match these filters' : 'Your catalog is empty' }}</h3>
+      <p>{{ hasActiveFilters() ? 'Try adjusting your filters to see more tracks.' : 'Tracks will appear here when they are available in your catalog.' }}</p>
+      @if (hasActiveFilters()) { <button class="clear-button" type="button" (click)="clearFilters()">Clear Filters</button> }
+    </section>
+  } @else {
+    <div class="table-shell">
+      <table class="tracks-table">
+        <thead>
+          <tr><th scope="col">Track</th><th scope="col">ISRC</th><th scope="col">Artist</th><th scope="col">Genre</th><th scope="col">Release Date</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr>
+        </thead>
+        <tbody>
+          @for (track of tracks(); track track.id) {
+            <tr>
+              <td class="track-title-cell"><strong>{{ track.title }}</strong></td>
+              <td class="isrc-cell">{{ track.isrc }}</td>
+              <td>{{ artistName(track.artistId) }}</td>
+              <td>{{ track.genre }}</td>
+              <td>{{ track.releaseDate | date: 'mediumDate' }}</td>
+              <td><span class="status-badge" [class.status-badge--draft]="track.status === 'Draft'" [class.status-badge--submitted]="track.status === 'Submitted'" [class.status-badge--distributed]="track.status === 'Distributed'">{{ track.status }}</span></td>
+              <td><button class="details-button" type="button" disabled [attr.aria-label]="'View details for ' + track.title" title="Track details are not available yet">View Details</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="track-cards">
+      @for (track of tracks(); track track.id) {
+        <article class="track-card">
+          <div class="card-heading">
+            <div><h3>{{ track.title }}</h3><span class="isrc-cell">{{ track.isrc }}</span></div>
+            <span class="status-badge" [class.status-badge--draft]="track.status === 'Draft'" [class.status-badge--submitted]="track.status === 'Submitted'" [class.status-badge--distributed]="track.status === 'Distributed'">{{ track.status }}</span>
+          </div>
+          <dl class="track-meta">
+            <div><dt>Artist</dt><dd>{{ artistName(track.artistId) }}</dd></div>
+            <div><dt>Genre</dt><dd>{{ track.genre }}</dd></div>
+            <div><dt>Release Date</dt><dd>{{ track.releaseDate | date: 'mediumDate' }}</dd></div>
+          </dl>
+          <button class="details-button" type="button" disabled [attr.aria-label]="'View details for ' + track.title" title="Track details are not available yet">View Details</button>
+        </article>
+      }
+    </div>
+
+    <footer class="pagination-bar">
+      <p>Showing <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong> of <strong>{{ totalCount() }}</strong></p>
+      <div class="pagination-controls">
+        <label for="page-size">Rows</label>
+        <select id="page-size" [value]="pageSize()" (change)="changePageSize($event)">
+          @for (size of pageSizeOptions; track size) { <option [value]="size">{{ size }}</option> }
+        </select>
+        <button class="page-button" type="button" aria-label="Previous page" (click)="changePage(pageIndex() - 1)" [disabled]="loading() || pageIndex() <= 1">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6" /></svg>
+        </button>
+        <span class="page-indicator">{{ pageIndex() }} <span>of</span> {{ totalPages() }}</span>
+        <button class="page-button" type="button" aria-label="Next page" (click)="changePage(pageIndex() + 1)" [disabled]="loading() || pageIndex() >= totalPages()">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6" /></svg>
+        </button>
+      </div>
+    </footer>
+  }
 </section>
