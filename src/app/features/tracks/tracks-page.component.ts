@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { Artist, Track, TrackFilters, TrackStatus } from './data/tracks.models';
 import { ArtistsService } from './data/artists.service';
@@ -11,7 +12,7 @@ import { TracksService } from './data/tracks.service';
 @Component({
   selector: 'app-tracks-page',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './tracks-page.component.html',
   styleUrl: './tracks-page.component.scss',
 })

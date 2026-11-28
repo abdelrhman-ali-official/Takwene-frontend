@@ -1,6 +1,7 @@
 /// <reference types="jasmine" />
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 
 import { Artist, PaginatedResponse, Track } from './data/tracks.models';
@@ -22,6 +23,7 @@ describe('TracksPageComponent', () => {
 		await TestBed.configureTestingModule({
 			imports: [TracksPageComponent],
 			providers: [
+				provideRouter([]),
 				{ provide: TracksService, useValue: tracksService },
 				{ provide: ArtistsService, useValue: artistsService },
 			],

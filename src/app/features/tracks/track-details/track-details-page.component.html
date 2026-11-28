@@ -1,0 +1,245 @@
+<section class="track-details" aria-labelledby="details-title">
+	<a class="back-link" routerLink="/tracks">
+		<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6" /></svg>
+		Back to Tracks
+	</a>
+
+	@if (state() === 'loading') {
+		<section class="details-loading" aria-label="Loading track details" aria-live="polite">
+			<div class="detail-skeleton detail-skeleton--title"></div>
+			<div class="detail-skeleton detail-skeleton--subtitle"></div>
+			<div class="detail-skeleton-grid">
+				@for (item of [1, 2, 3, 4, 5, 6]; track item) { <div class="detail-skeleton"></div> }
+			</div>
+		</section>
+	} @else if (state() === 'invalid' || state() === 'not-found') {
+		<section class="details-state" role="status">
+			<div class="details-state-icon" aria-hidden="true">?</div>
+			<h1 id="details-title">Track not found</h1>
+			<p>{{ state() === 'invalid' ? 'This track link does not contain a valid ID.' : 'This track could not be found in the catalog.' }}</p>
+			<a class="primary-link" routerLink="/tracks">Back to Tracks</a>
+		</section>
+	} @else if (state() === 'error') {
+		<section class="details-state" role="alert">
+			<div class="details-state-icon details-state-icon--error" aria-hidden="true">!</div>
+			<h1 id="details-title">Details are unavailable</h1>
+			<p>{{ errorMessage() }}</p>
+			<button class="primary-button" type="button" (click)="retryDetails()">Retry</button>
+		</section>
+	} @else {
+		@if (details(); as track) {
+		<header class="details-header">
+			<div class="details-heading-copy">
+				<div class="eyebrow"><span></span>TRACK DETAILS <span class="eyebrow-divider">/</span> #{{ track.id }}</div>
+				<h1 id="details-title">{{ fieldValue(track.title) }}</h1>
+				<p>{{ fieldValue(track.artist?.name) }}</p>
+			</div>
+			<div class="details-header-actions">
+				<span class="track-status-badge" [class.track-status-badge--draft]="track.status === 'Draft'" [class.track-status-badge--submitted]="track.status === 'Submitted'" [class.track-status-badge--distributed]="track.status === 'Distributed'">{{ fieldValue(track.status) }}</span>
+				<button class="management-button" type="button" (click)="openEditDialog()" [disabled]="anyManagementBusy()">Edit Track</button>
+				<button class="management-button management-button--danger" type="button" (click)="openDeleteDialog()" [disabled]="anyManagementBusy()">Delete Track</button>
+				<button class="distribute-button" type="button" (click)="openDistributionDialog()" [disabled]="dspCatalogLoading() || dspCatalogError() || selectableDsps().length === 0 || detailsRefreshing() || anyManagementBusy()">
+					<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-4-4 4 4-4 4M3 5v10" /></svg>
+					Distribute Track
+				</button>
+			</div>
+		</header>
+		@if (distributionSuccess()) {
+			<p class="distribution-notice distribution-notice--success" role="status">{{ distributionSuccess() }}</p>
+		}
+		@if (detailsRefreshing()) {
+			<p class="distribution-notice distribution-notice--loading" role="status">Refreshing track distribution details…</p>
+		}
+		@if (detailsRefreshError()) {
+			<p class="distribution-notice distribution-notice--warning" role="alert">
+				{{ detailsRefreshError() }} <button type="button" (click)="retryDetailsRefresh()">Retry refresh</button>
+			</p>
+		}
+		@if (managementSuccess()) {
+			<p class="distribution-notice distribution-notice--success" role="status">{{ managementSuccess() }}</p>
+		}
+		@if (managementRefreshing()) {
+			<p class="distribution-notice distribution-notice--loading" role="status">Refreshing track details…</p>
+		}
+		@if (managementRefreshError()) {
+			<p class="distribution-notice distribution-notice--warning" role="alert">{{ managementRefreshError() }} <button type="button" (click)="retryManagementRefresh()">Retry refresh</button></p>
+		}
+
+		<div class="details-layout">
+			<div class="details-primary-column">
+				<section class="details-panel track-info-panel" aria-labelledby="track-info-heading">
+					<div class="section-heading">
+						<div><span class="section-kicker">CATALOG RECORD</span><h2 id="track-info-heading">Track information</h2></div>
+					</div>
+					<dl class="information-grid">
+						<div><dt>Title</dt><dd>{{ fieldValue(track.title) }}</dd></div>
+						<div><dt>ISRC</dt><dd class="detail-mono">{{ fieldValue(track.isrc) }}</dd></div>
+						<div><dt>Genre</dt><dd>{{ fieldValue(track.genre) }}</dd></div>
+						<div><dt>Release date</dt><dd>{{ track.releaseDate ? (track.releaseDate | date: 'longDate') : 'Not provided' }}</dd></div>
+						<div><dt>Track ID</dt><dd class="detail-mono">{{ track.id }}</dd></div>
+						<div><dt>Status</dt><dd>{{ fieldValue(track.status) }}</dd></div>
+						<div class="track-status-control">
+							<label for="track-status">Update track status</label>
+							<div>
+								<select id="track-status" [value]="trackStatusSelection() ?? ''" [disabled]="trackStatusUpdating() || anyManagementBusy()" (change)="setTrackStatusSelection($any($event.target).value)">
+										@for (option of trackStatusOptions; track option.value) { <option [value]="option.value" [selected]="trackStatusSelection() === option.value">{{ option.label }}</option> }
+									</select>
+								<button type="button" class="small-action-button" [disabled]="trackStatusUpdating() || trackStatusSelection() === null || anyManagementBusy()" (click)="updateTrackStatus()">{{ trackStatusUpdating() ? 'Updating…' : 'Save status' }}</button>
+							</div>
+							@if (trackStatusError()) { <span class="inline-management-error" role="alert">{{ trackStatusError() }}</span> }
+						</div>
+					</dl>
+				</section>
+
+				<section class="details-panel artist-panel" aria-labelledby="artist-heading">
+					<div class="section-heading">
+						<div><span class="section-kicker">CREDITS</span><h2 id="artist-heading">Artist</h2></div>
+					</div>
+					@if (track.artist) {
+						<div class="artist-profile">
+							<div class="artist-mark" aria-hidden="true">{{ fieldValue(track.artist.name).charAt(0).toUpperCase() }}</div>
+							<div class="artist-identity"><strong>{{ fieldValue(track.artist.name) }}</strong><span>Artist</span></div>
+						</div>
+						<dl class="artist-meta">
+							<div><dt>Email</dt><dd>{{ fieldValue(track.artist.email) }}</dd></div>
+							<div><dt>Country</dt><dd>{{ fieldValue(track.artist.country) }}</dd></div>
+							<div><dt>Artist ID</dt><dd class="detail-mono">{{ track.artist.id }}</dd></div>
+						</dl>
+					} @else {
+						<p class="incomplete-note">Artist information was not included with this track.</p>
+					}
+				</section>
+			</div>
+
+			<div class="details-secondary-column">
+				<section class="details-panel distributions-panel" aria-labelledby="distribution-heading">
+					<div class="section-heading section-heading--distribution">
+						<div><span class="section-kicker">DSP DELIVERY</span><h2 id="distribution-heading">Distributions</h2></div>
+						<span class="distribution-count">{{ track.distributions?.length ?? 0 }}</span>
+					</div>
+					@if (track.distributions?.length) {
+						<div class="distribution-list">
+							@for (distribution of track.distributions; track distribution.id) {
+								<article class="distribution-item">
+									<div class="dsp-mark" aria-hidden="true">{{ fieldValue(distribution.dspName).charAt(0) }}</div>
+									<div class="distribution-copy">
+										<strong>{{ fieldValue(distribution.dspName) }}</strong>
+										<span>DSP ID <span class="detail-mono">{{ distribution.dspId }}</span></span>
+									</div>
+									<div class="distribution-state">
+										<span class="distribution-status" [class]="distributionStatusClass(distribution.status)">{{ fieldValue(distribution.status) }}</span>
+										<time [attr.datetime]="distribution.submittedAt">{{ distribution.submittedAt | date: 'medium' }}</time>
+										<label class="distribution-status-control">
+											<span>Status</span>
+											<select [attr.aria-label]="'Update status for ' + distribution.dspName" [value]="distributionStatusSelections()[distribution.id] ?? ''" [disabled]="updatingDistributionIds().includes(distribution.id) || anyManagementBusy()" (change)="setDistributionStatusSelection(distribution.id, $any($event.target).value)">
+												@for (option of distributionStatusOptions; track option.value) { <option [value]="option.value" [selected]="distributionStatusSelections()[distribution.id] === option.value">{{ option.label }}</option> }
+											</select>
+										</label>
+										<button type="button" class="distribution-status-save" [disabled]="updatingDistributionIds().includes(distribution.id) || anyManagementBusy()" (click)="updateDistributionStatus(distribution.id)">{{ updatingDistributionIds().includes(distribution.id) ? 'Updating…' : 'Save' }}</button>
+										@if (distributionStatusErrorId() === distribution.id) { <span class="inline-management-error" role="alert">{{ distributionStatusError() }}</span> }
+									</div>
+								</article>
+							}
+						</div>
+					} @else {
+						<div class="distribution-empty">
+							<span class="empty-pulse" aria-hidden="true"></span>
+							<strong>No distributions yet</strong>
+							<p>No DSP distribution records were returned for this track.</p>
+						</div>
+					}
+				</section>
+
+				<section class="details-panel dsp-catalog-panel" aria-labelledby="dsp-catalog-heading">
+					<div class="section-heading">
+						<div><span class="section-kicker">PLATFORM DIRECTORY</span><h2 id="dsp-catalog-heading">DSP catalog</h2></div>
+					</div>
+					@if (dspCatalogLoading()) {
+						<p class="catalog-note" role="status">Loading DSP catalog…</p>
+					} @else if (dspCatalogError()) {
+						<div class="catalog-error"><p>The DSP catalog could not be loaded.</p><button type="button" (click)="loadDspCatalog()">Retry</button></div>
+					} @else {
+						<ul class="dsp-catalog-list">
+							@for (dsp of dspCatalog(); track dsp.id) { <li><span class="catalog-dot" aria-hidden="true"></span>{{ dsp.name }}</li> }
+						</ul>
+					}
+				</section>
+			</div>
+		</div>
+		@if (distributionDialogOpen()) {
+			<div class="distribution-dialog-layer">
+				<button class="distribution-dialog-backdrop" type="button" aria-label="Close distribute track dialog" [disabled]="distributionSubmitting()" (click)="closeDistributionDialog()"></button>
+				<section class="distribution-dialog" role="dialog" aria-modal="true" aria-labelledby="distribution-dialog-title" aria-describedby="distribution-dialog-description">
+					<header class="distribution-dialog-header">
+						<div><span class="section-kicker">DSP DELIVERY</span><h2 id="distribution-dialog-title">Distribute track</h2></div>
+						<button class="dialog-close-button" type="button" aria-label="Close dialog" [disabled]="distributionSubmitting()" (click)="closeDistributionDialog()">
+							<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
+						</button>
+					</header>
+					<p id="distribution-dialog-description" class="distribution-dialog-description">Choose one or more DSPs for <strong>{{ fieldValue(track.title) }}</strong>.</p>
+					@if (distributionError()) { <p class="distribution-form-error" role="alert">{{ distributionError() }}</p> }
+					@if (dspCatalogLoading()) {
+						<p class="catalog-note" role="status">Loading DSP catalog…</p>
+					} @else if (dspCatalogError()) {
+						<div class="catalog-error"><p>The DSP catalog could not be loaded.</p><button type="button" (click)="loadDspCatalog()">Retry</button></div>
+					} @else if (dspCatalog().length === 0) {
+						<p class="catalog-note">No DSP platforms are currently available.</p>
+					} @else {
+						<div class="dsp-selection-list" aria-label="Available DSP platforms">
+							@for (dsp of dspCatalog(); track dsp.id) {
+								<label class="dsp-selection-option" [class.dsp-selection-option--selected]="isDspSelected(dsp.id)" [class.dsp-selection-option--connected]="connectedDspIds().has(dsp.id)">
+									<input type="checkbox" [checked]="isDspSelected(dsp.id)" [disabled]="connectedDspIds().has(dsp.id) || distributionSubmitting()" (change)="toggleDsp(dsp.id)" />
+									<span class="dsp-selection-copy"><strong>{{ dsp.name }}</strong><small>DSP ID {{ dsp.id }}</small></span>
+									@if (connectedDspIds().has(dsp.id)) {
+										<span class="connected-label">{{ isDspRefreshPending(dsp.id) ? 'Submitted; refresh pending' : 'Already connected' }}</span>
+									} @else {
+										<span class="selection-indicator" aria-hidden="true"></span>
+									}
+								</label>
+							}
+						</div>
+					}
+					<footer class="distribution-dialog-actions">
+						<button class="dialog-cancel-button" type="button" [disabled]="distributionSubmitting()" (click)="closeDistributionDialog()">Cancel</button>
+						<button class="dialog-submit-button" type="button" [disabled]="distributionSubmitting() || !canSubmitDistribution() || dspCatalogLoading() || dspCatalogError()" (click)="submitDistribution()">
+							@if (distributionSubmitting()) { <span class="submit-spinner" aria-hidden="true"></span> Sending… } @else { Submit distribution }
+						</button>
+					</footer>
+				</section>
+			</div>
+		}
+		@if (editDialogOpen()) {
+			<div class="management-dialog-layer">
+				<button class="management-dialog-backdrop" type="button" aria-label="Close edit track dialog" [disabled]="editSubmitting()" (click)="closeEditDialog()"></button>
+				<section class="management-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-track-title">
+					<header class="management-dialog-header"><div><span class="section-kicker">CATALOG RECORD</span><h2 id="edit-track-title">Edit track</h2></div><button type="button" class="dialog-close-button" [disabled]="editSubmitting()" (click)="closeEditDialog()" aria-label="Close edit dialog">×</button></header>
+					@if (editError()) { <p class="distribution-form-error" role="alert">{{ editError() }}</p> }
+					<form [formGroup]="editForm" (ngSubmit)="submitTrackEdit()" novalidate>
+						<div class="edit-fields-grid">
+							<label>Title<input type="text" formControlName="title" /></label>
+							<label>ISRC<input type="text" formControlName="isrc" /></label>
+							<label>Genre<input type="text" formControlName="genre" /></label>
+							<label>Release date<input type="date" formControlName="releaseDate" /></label>
+							<label>Artist<select formControlName="artistId"><option value="">Select artist</option>@for (artist of artists(); track artist.id) { <option [value]="artist.id">{{ artist.name }}</option> }</select></label>
+						</div>
+						@if (artistsLoading()) { <p class="catalog-note">Loading artists…</p> } @else if (artistsError()) { <p class="inline-management-error" role="alert">{{ artistsError() }}</p> }
+						<footer class="distribution-dialog-actions"><button type="button" class="dialog-cancel-button" [disabled]="editSubmitting()" (click)="closeEditDialog()">Cancel</button><button type="submit" class="dialog-submit-button" [disabled]="editSubmitting() || editForm.invalid || artistsLoading()">{{ editSubmitting() ? 'Saving…' : 'Save changes' }}</button></footer>
+					</form>
+				</section>
+			</div>
+		}
+		@if (deleteDialogOpen()) {
+			<div class="management-dialog-layer">
+				<button class="management-dialog-backdrop" type="button" aria-label="Close delete confirmation" [disabled]="deleteSubmitting()" (click)="closeDeleteDialog()"></button>
+				<section class="management-dialog management-dialog--delete" role="alertdialog" aria-modal="true" aria-labelledby="delete-track-title">
+					<div class="delete-icon" aria-hidden="true">!</div>
+					<h2 id="delete-track-title">Delete track?</h2>
+					<p>This permanently removes <strong>{{ fieldValue(track.title) }}</strong> and its catalog record.</p>
+					@if (deleteError()) { <p class="distribution-form-error" role="alert">{{ deleteError() }}</p> }
+					<footer class="distribution-dialog-actions"><button type="button" class="dialog-cancel-button" [disabled]="deleteSubmitting()" (click)="closeDeleteDialog()">Cancel</button><button type="button" class="delete-confirm-button" [disabled]="deleteSubmitting()" (click)="confirmDeleteTrack()">{{ deleteSubmitting() ? 'Deleting…' : 'Delete permanently' }}</button></footer>
+				</section>
+			</div>
+		}
+		}
+	}
+</section>

@@ -89,13 +89,13 @@
         <tbody>
           @for (track of tracks(); track track.id) {
             <tr>
-              <td class="track-title-cell"><strong>{{ track.title }}</strong></td>
+              <td class="track-title-cell"><a [routerLink]="['/tracks', track.id]">{{ track.title }}</a></td>
               <td class="isrc-cell">{{ track.isrc }}</td>
               <td>{{ artistName(track.artistId) }}</td>
               <td>{{ track.genre }}</td>
               <td>{{ track.releaseDate | date: 'mediumDate' }}</td>
               <td><span class="status-badge" [class.status-badge--draft]="track.status === 'Draft'" [class.status-badge--submitted]="track.status === 'Submitted'" [class.status-badge--distributed]="track.status === 'Distributed'">{{ track.status }}</span></td>
-              <td><button class="details-button" type="button" disabled [attr.aria-label]="'View details for ' + track.title" title="Track details are not available yet">View Details</button></td>
+              <td><a class="details-button" [routerLink]="['/tracks', track.id]" [attr.aria-label]="'View details for ' + track.title">View Details</a></td>
             </tr>
           }
         </tbody>
@@ -106,7 +106,7 @@
       @for (track of tracks(); track track.id) {
         <article class="track-card">
           <div class="card-heading">
-            <div><h3>{{ track.title }}</h3><span class="isrc-cell">{{ track.isrc }}</span></div>
+            <div><h3><a [routerLink]="['/tracks', track.id]">{{ track.title }}</a></h3><span class="isrc-cell">{{ track.isrc }}</span></div>
             <span class="status-badge" [class.status-badge--draft]="track.status === 'Draft'" [class.status-badge--submitted]="track.status === 'Submitted'" [class.status-badge--distributed]="track.status === 'Distributed'">{{ track.status }}</span>
           </div>
           <dl class="track-meta">
@@ -114,7 +114,7 @@
             <div><dt>Genre</dt><dd>{{ track.genre }}</dd></div>
             <div><dt>Release Date</dt><dd>{{ track.releaseDate | date: 'mediumDate' }}</dd></div>
           </dl>
-          <button class="details-button" type="button" disabled [attr.aria-label]="'View details for ' + track.title" title="Track details are not available yet">View Details</button>
+          <a class="details-button" [routerLink]="['/tracks', track.id]" [attr.aria-label]="'View details for ' + track.title">View Details</a>
         </article>
       }
     </div>

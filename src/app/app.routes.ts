@@ -25,6 +25,13 @@ export const routes: Routes = [
 					),
 			},
 			{
+				path: 'tracks/:id',
+				loadComponent: () =>
+					import('./features/tracks/track-details/track-details-page.component').then(
+						(component) => component.TrackDetailsPageComponent,
+					),
+			},
+			{
 				path: 'tracks',
 				loadComponent: () =>
 					import('./features/tracks/tracks-page.component').then(

@@ -68,4 +68,79 @@ describe('TracksService', () => {
 		expect(request.request.params.get('pageSize')).toBe('50');
 		request.flush({ pageIndex: 3, pageSize: 50, totalCount: 0, items: [] });
 	});
+
+	it('requests track details from the exact track ID route', () => {
+		service.getTrackDetails(14).subscribe();
+		const request = httpTesting.expectOne('/api/Tracks/14');
+
+		expect(request.request.method).toBe('GET');
+		request.flush({
+			id: 14,
+			title: 'Example Track',
+			isrc: 'EXAMPLE00014',
+			genre: 'Ambient',
+			releaseDate: '2024-01-01',
+			status: 'Distributed',
+			artist: null,
+			distributions: [],
+		});
+	});
+
+	it('posts unique DSP IDs to the confirmed distribution route without depending on the response body', () => {
+		let completed = false;
+		let result: unknown = 'pending';
+		service.distributeTrack(14, [3, 3, 4]).subscribe((response) => {
+			completed = true;
+			result = response;
+		});
+		const request = httpTesting.expectOne('/api/tracks/14/distribute');
+
+		expect(request.request.method).toBe('POST');
+		expect(request.request.body).toEqual({ dspIds: [3, 4] });
+		request.flush({ unexpectedShape: 'accepted' });
+		expect(completed).toBeTrue();
+		expect(result).toBeUndefined();
+	});
+
+	it('patches an individual distribution status as a numeric enum value', () => {
+		service.updateDistributionStatus(8, 2).subscribe();
+		const request = httpTesting.expectOne('/api/distributions/8/status');
+
+		expect(request.request.method).toBe('PATCH');
+		expect(request.request.body).toEqual({ status: 2 });
+		request.flush({ accepted: true });
+	});
+
+	it('patches the track status as a numeric enum value', () => {
+		service.updateTrackStatus(14, 3).subscribe();
+		const request = httpTesting.expectOne('/api/Tracks/14/status');
+
+		expect(request.request.method).toBe('PATCH');
+		expect(request.request.body).toEqual({ status: 3 });
+		request.flush({});
+	});
+
+	it('puts only editable track information to the track route', () => {
+		const body = {
+			title: 'Revised title',
+			isrc: 'EXAMPLE00014',
+			genre: 'Ambient',
+			releaseDate: '2003-09-21',
+			artistId: 7,
+		};
+		service.updateTrack(14, body).subscribe();
+		const request = httpTesting.expectOne('/api/Tracks/14');
+
+		expect(request.request.method).toBe('PUT');
+		expect(request.request.body).toEqual(body);
+		request.flush({});
+	});
+
+	it('deletes a track by ID', () => {
+		service.deleteTrack(14).subscribe();
+		const request = httpTesting.expectOne('/api/Tracks/14');
+
+		expect(request.request.method).toBe('DELETE');
+		request.flush({});
+	});
 });
